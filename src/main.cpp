@@ -1,13 +1,13 @@
 #include <Arduino.h>
-#include <DHT.h>
+#include "capteur.h"
+#include "protocole_radio.h"
 
-#define DHTPIN 4       // Broche DATA reliée au GPIO/pin 4
-#define DHTTYPE DHT11  // Type de capteur : DHT11
-
-DHT dht(DHTPIN, DHTTYPE);
+#define DHTPIN 4
+#define DHTTYPE DHT11
 
 unsigned long lastReadTime = 0;
-const unsigned long readInterval = 2000; // Le DHT11 nécessite au moins 2 s entre deux lectures
+const unsigned long readInterval = 2000; // 2 s minimum pour le DHT11
+uint32_t compteurTrames = 0;
 
 void setup() {
   Serial.begin(115200);
@@ -15,7 +15,10 @@ void setup() {
     delay(10);
   }
 
-  dht.begin();
+  initCapteur(DHTPIN, DHTTYPE);
+  // À ajuster après le test d'étalonnage croisé (0.0 par défaut) :
+  definirOffsetsCapteur(0.0f, 0.0f);
+
   Serial.println("Initialisation du capteur DHT11...");
 }
 
@@ -25,30 +28,40 @@ void loop() {
   if (currentTime - lastReadTime >= readInterval) {
     lastReadTime = currentTime;
 
-    float humidity = dht.readHumidity();
-    float temperatureC = dht.readTemperature();          // En degrés Celsius
-    float temperatureF = dht.readTemperature(true);      // En degrés Fahrenheit
+    MesureCapteur mesure = lireCapteur();
 
-    // Vérifie si l'une des lectures a échoué
-    if (isnan(humidity) || isnan(temperatureC) || isnan(temperatureF)) {
-      Serial.println("Erreur de lecture du DHT11 : vérifier le câblage et la résistance de tirage.");
+    if (!mesure.valide) {
+      Serial.print("Erreur de lecture du DHT11 (Taux d'erreur : ");
+      Serial.print(obtenirTauxErreurCapteur(), 1);
+      Serial.println(" %)");
       return;
     }
 
-    float heatIndexC = dht.computeHeatIndex(temperatureC, humidity, false);
+    // Préparation de la trame prête pour un futur envoi ESP-NOW
+    TrameExterieure trame;
+    trame.idTrame = ++compteurTrames;
+    trame.temperatureExt = mesure.temperature;
+    trame.humiditeExt = mesure.humiditeRel;
+    trame.humiditeAbsExt = mesure.humiditeAbs;
+
+    Serial.print("Trame #");
+    Serial.print(trame.idTrame);
+    Serial.print("  |  ");
 
     Serial.print("Humidite : ");
-    Serial.print(humidity, 1);
+    Serial.print(trame.humiditeExt, 1);
     Serial.print(" %  |  ");
 
     Serial.print("Temperature : ");
-    Serial.print(temperatureC, 1);
-    Serial.print(" °C (");
-    Serial.print(temperatureF, 1);
-    Serial.print(" °F)  |  ");
+    Serial.print(trame.temperatureExt, 1);
+    Serial.print(" °C  |  ");
 
-    Serial.print("Ressenti : ");
-    Serial.print(heatIndexC, 1);
-    Serial.println(" °C");
+    Serial.print("Humidite absolue : ");
+    Serial.print(trame.humiditeAbsExt, 2);
+    Serial.print(" g/m³  |  ");
+
+    Serial.print("Erreurs : ");
+    Serial.print(obtenirTauxErreurCapteur(), 1);
+    Serial.println(" %");
   }
 }
