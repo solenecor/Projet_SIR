@@ -7,9 +7,11 @@
 
 #define DHTPIN 4
 #define DHTTYPE DHT11
+#define LED_INTERNE 2
+#define LED_DECISION 1
 
 unsigned long lastReadTime = 0;
-const unsigned long readInterval = 2000; // 2 s minimum pour le DHT11
+const unsigned long readInterval = 2000; // 10 
 uint32_t compteurTrames = 0;
 
 // Adresse MAC du RÉCEPTEUR : 80:F3:DA:60:A4:28
@@ -18,6 +20,8 @@ uint8_t adresseRecepteur[] = {0x80, 0xF3, 0xDA, 0x60, 0xA4, 0x28};
 void setup() {
   Serial.begin(115200);
   WiFi.mode(WIFI_STA);
+  pinMode(LED_INTERNE, OUTPUT);
+  pinMode(LED_DECISION, OUTPUT);
 
   while (!Serial) {
     delay(10);
@@ -69,6 +73,15 @@ void loop() {
     trame.temperatureExt = mesure.temperature;
     trame.humiditeExt = mesure.humiditeRel;
     trame.humiditeAbsExt = mesure.humiditeAbs;
+
+    if (mesure.temperature < 19.0f) {
+      digitalWrite(LED_DECISION, HIGH);
+    }
+    if (mesure.temperature >= 19.0f) {
+      digitalWrite(LED_DECISION, LOW);
+    }
+
+
 
     Serial.print("Trame #");
     Serial.print(trame.idTrame);
