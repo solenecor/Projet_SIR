@@ -4,6 +4,7 @@
 
 #define DHTPIN 4
 #define DHTTYPE DHT11
+#define LED_DECISION 2
 
 unsigned long lastReadTime = 0;
 const unsigned long readInterval = 2000; // 2 s minimum pour le DHT11
@@ -14,6 +15,9 @@ void setup() {
   while (!Serial) {
     delay(10);
   }
+
+  pinMode(LED_DECISION, OUTPUT);
+  digitalWrite(LED_DECISION, LOW);
 
   initCapteur(DHTPIN, DHTTYPE);
   // À ajuster après le test d'étalonnage croisé (0.0 par défaut) :
@@ -44,6 +48,12 @@ void loop() {
     trame.humiditeExt = mesure.humiditeRel;
     trame.humiditeAbsExt = mesure.humiditeAbs;
 
+    if (mesure.temperature < 19.0f ) {
+      digitalWrite(LED_DECISION, HIGH); // Allume la LED si T < 19°C
+    }
+    if (mesure.temperature >= 19.0f ) {
+      digitalWrite(LED_DECISION, LOW); // Allume la LED si T < 19°C
+    }
     Serial.print("Trame #");
     Serial.print(trame.idTrame);
     Serial.print("  |  ");
