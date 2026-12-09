@@ -7,8 +7,7 @@
 
 #define DHTPIN 4
 #define DHTTYPE DHT11
-#define LED_INTERNE 2
-#define LED_DECISION 1
+#define LED_DECISION 2
 
 unsigned long lastReadTime = 0;
 const unsigned long readInterval = 2000; // 10 
@@ -20,7 +19,6 @@ uint8_t adresseRecepteur[] = {0x80, 0xF3, 0xDA, 0x60, 0xA4, 0x28};
 void setup() {
   Serial.begin(115200);
   WiFi.mode(WIFI_STA);
-  pinMode(LED_INTERNE, OUTPUT);
   pinMode(LED_DECISION, OUTPUT);
 
   while (!Serial) {
