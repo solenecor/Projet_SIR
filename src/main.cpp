@@ -1,6 +1,9 @@
 #include <Arduino.h>
 #include "capteur.h"
 #include "protocole_radio.h"
+#include <WiFi.h>
+#include <esp_now.h>
+#include "espnow.h"
 
 #define DHTPIN 4
 #define DHTTYPE DHT11
@@ -9,8 +12,13 @@ unsigned long lastReadTime = 0;
 const unsigned long readInterval = 2000; // 2 s minimum pour le DHT11
 uint32_t compteurTrames = 0;
 
+// Adresse MAC du RÉCEPTEUR : 80:F3:DA:60:A4:28
+uint8_t adresseRecepteur[] = {0x80, 0xF3, 0xDA, 0x60, 0xA4, 0x28};
+
 void setup() {
   Serial.begin(115200);
+  WiFi.mode(WIFI_STA);
+
   while (!Serial) {
     delay(10);
   }
@@ -20,6 +28,24 @@ void setup() {
   definirOffsetsCapteur(0.0f, 0.0f);
 
   Serial.println("Initialisation du capteur DHT11...");
+
+
+  if (esp_now_init() != ESP_OK) {
+    Serial.println("Erreur initialisation ESP-NOW");
+    return;
+  }
+
+  // Déclare le récepteur comme destinataire (« peer »)
+  esp_now_peer_info_t peer = {};
+  memcpy(peer.peer_addr, adresseRecepteur, 6);
+  peer.channel = 0;      // 0 = canal Wi-Fi actuel
+  peer.encrypt = false;
+  if (esp_now_add_peer(&peer) != ESP_OK) {
+    Serial.println("Erreur ajout du recepteur");
+    return;
+  }
+  Serial.println("Emetteur ESP-NOW pret !");
+
 }
 
 void loop() {
@@ -63,5 +89,7 @@ void loop() {
     Serial.print("Erreurs : ");
     Serial.print(obtenirTauxErreurCapteur(), 1);
     Serial.println(" %");
+
+    send_data(adresseRecepteur, trame);
   }
 }

@@ -5,9 +5,10 @@
 #define LED_INTERNE 2
 
 typedef struct struct_message {
-  int id;
-  float temperature;
-  float humidite;
+  uint32_t idTrame;        // Compteur de paquets pour détecter les pertes radio
+  float temperatureExt;    // Température extérieure corrigée (°C)
+  float humiditeExt;       // Humidité relative extérieure corrigée (% RH)
+  float humiditeAbsExt; 
 } struct_message;
 
 struct_message donneesRecues;
@@ -40,8 +41,8 @@ void loop() {
   if (nouveauMessage) {
     nouveauMessage = false;
     digitalWrite(LED_INTERNE, HIGH);
-    Serial.printf("Recu -> ID: %d | Temp: %.1f C | Hum: %.1f %%\n",
-                  donneesRecues.id, donneesRecues.temperature, donneesRecues.humidite);
+    Serial.printf("Recu -> ID: %lu | Temp: %.1f C | Hum: %.1f %% | Hum absolue: %.1f %%\n",
+                  donneesRecues.idTrame, donneesRecues.temperatureExt, donneesRecues.humiditeExt, donneesRecues.humiditeAbsExt);
     delay(100);
     digitalWrite(LED_INTERNE, LOW);
   }
